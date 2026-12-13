@@ -1,0 +1,28 @@
+# Home View
+
+A Home Assistant Lovelace card that shows the apartment as a 3D dollhouse. Every smart light sits where it really
+is and glows in its live color and brightness. Tap a room to fly the camera into it; tap a light to get an on/off
+switch, a brightness slider and a color wheel right beside it in the 3D view.
+
+Built with three.js, bundled into one file: `dist/home-view-card.js`.
+
+## Use
+
+    type: custom:home-view-card
+    title: Home View        # optional
+    height: 100vh           # optional, default 75vh
+
+## Build
+
+    npm install
+    npm run build      # dist/home-view-card.js, the file Home Assistant loads
+    npm run preview    # build/index.html, a browser preview running on sample light data
+
+## Files
+
+- `src/layout.js`: the floor plan in feet (x east, z south, y up): rooms, walls, door headers, glass, furniture,
+  and every light with its Home Assistant entity, room, lamp style and position.
+- `src/furniture.js`: furniture and lamp builders, and the balcony string lights.
+- `src/detail.js`: the detailed LEGO display wall.
+- `src/home-view-card.js`: the card: scene, wall fading, room camera moves, live light states, the light panel.
+- `src/preview.js`: a stand-in for Home Assistant used by the preview page.

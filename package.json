@@ -1,0 +1,16 @@
+{
+  "name": "home-view-card",
+  "version": "0.1.0",
+  "description": "Home View: 3D dollhouse dashboard card for the apartment with in-place light controls",
+  "scripts": {
+    "build": "esbuild src/home-view-card.js --bundle --format=esm --minify --outfile=dist/home-view-card.js",
+    "preview": "esbuild src/preview.js --bundle --format=iife --minify --outfile=build/preview.js && python3 tools/make_preview.py"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  },
+  "private": true
+}
