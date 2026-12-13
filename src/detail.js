@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 // Detailed model of the LEGO display wall on the living room's west wall.
-// Front face is at x = 14.6 (facing east into the room), back against the wall at x = 13.0.
+// Short unit: front face at x = 14.6 (facing east into the room), back against the wall at x = 13.0.
+// Tall unit: built the same way, then turned around onto the east wall beside the TVs.
 
 const PINE = '#dcc295';
 const PINE_DARK = '#c4a674';
@@ -16,6 +17,7 @@ function rng(seed) {
 
 export function buildLegoWall(scene) {
   const g = new THREE.Group();
+  let target = g; // group the next boxes go into
   const mats = {};
   const mat = (c, extra = {}) => {
     const k = c + JSON.stringify(extra);
@@ -24,7 +26,7 @@ export function buildLegoWall(scene) {
   const box = (x1, y1, z1, x2, y2, z2, color, extra) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), mat(color, extra));
     m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
-    g.add(m);
+    target.add(m);
     return m;
   };
 
@@ -40,7 +42,7 @@ export function buildLegoWall(scene) {
     const len = Math.hypot(h, 0.01);
     const br = new THREE.Mesh(new THREE.BoxGeometry(0.03, len * 0.9, 0.03), mat('#9c9c9c'));
     br.position.set(X0 + 0.05, h / 2, z);
-    g.add(br);
+    target.add(br);
   };
   const shelf = (z1, z2, y) => box(X0, y - 0.05, z1, X1, y + 0.05, z2, PINE);
 
@@ -114,7 +116,11 @@ export function buildLegoWall(scene) {
   cityLevel(S.z1, S.z2, 2.95, 11);
   castleLevel(S.z1, S.z2, 4.55, 23);
 
-  // ---------- tall unit: wide bay z 14.5 to 17.4, narrow bay to 18.9, 7.3 ft tall ----------
+  // ---------- tall unit (the two skyscrapers) ----------
+  // Modelled against the west wall at z 14.5 to 18.9, then turned around onto the east wall
+  // beside the TVs: x 23.3 to 24.85, z 18.6 to 23.0, wide bay to the south.
+  const tall = new THREE.Group();
+  target = tall;
   const T = { z1: 14.5, zm: 17.4, z2: 18.9, h: 7.3 };
   sideFrame(T.z1, T.h); sideFrame(T.zm, T.h); sideFrame(T.z2, T.h);
   // Wide bay: cabinet base, display, upper shelf, top
@@ -139,6 +145,10 @@ export function buildLegoWall(scene) {
   box(X0 + 0.1, 0.35, T.zm + 0.1, X1 - 0.08, 1.2, T.z2 - 0.1, '#f0f0f0');
   box(X0 + 0.1, 3.3, T.zm + 0.15, X0 + 0.8, 4.0, T.z2 - 0.2, '#8a4d3a');
   box(X0 + 0.1, 2.25, T.zm + 0.2, X0 + 0.6, 2.6, T.zm + 0.7, '#2a2a2a');
+  tall.rotation.y = Math.PI;
+  tall.position.set(37.9, 0, 37.5);
+  g.add(tall);
+  target = g;
 
   scene.add(g);
   return g;

@@ -691,7 +691,7 @@ export function buildFurniture(scene, items) {
 }
 
 // Lamp bodies. Returns the shade mesh that carries the light's color.
-export function buildLamp(group, style, p) {
+export function buildLamp(group, style, p, flip = false) {
   const k = makeKit(group);
   const shadeMat = new THREE.MeshBasicMaterial({ color: '#3d4048' });
   const shade = (geo, x, y, z) => { const m = new THREE.Mesh(geo, shadeMat); m.position.set(x, y, z); group.add(m); return m; };
@@ -713,9 +713,11 @@ export function buildLamp(group, style, p) {
       return shade(new THREE.CylinderGeometry(0.28, 0.12, 0.9, 6), x - 0.15, y, z);
     }
     case 'clamp': {
+      // Clamped to furniture on its west side, or on its east side with flip
+      const d = flip ? -1 : 1;
       const s = shade(new THREE.ConeGeometry(0.3, 0.45, 16, 1, true), x, y, z);
-      s.rotation.z = -0.9; s.material = shadeMat.clone(); s.material.side = THREE.DoubleSide;
-      k.box(x - 0.45, y - 0.55, z - 0.04, x - 0.05, y - 0.5, z + 0.04, '#222');
+      s.rotation.z = -0.9 * d; s.material = shadeMat.clone(); s.material.side = THREE.DoubleSide;
+      k.box(x - 0.25 * d - 0.2, y - 0.55, z - 0.04, x - 0.25 * d + 0.2, y - 0.5, z + 0.04, '#222');
       return s;
     }
     case 'square':
