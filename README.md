@@ -6,6 +6,11 @@ switch, a brightness slider and a color wheel right beside it in the 3D view.
 
 Built with three.js, bundled into one file: `dist/home-view-card.js`.
 
+## Install
+
+In HACS, add this repository as a custom repository with the type Dashboard, then download Home View.
+HACS registers `/hacsfiles/home-assistant-home-view/home-view-card.js` as a dashboard resource.
+
 ## Use
 
     type: custom:home-view-card

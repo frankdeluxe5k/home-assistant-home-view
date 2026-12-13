@@ -1,4 +1,4 @@
-// Frank's apartment ("The Amber"), in feet.
+// The apartment, in feet.
 // x runs east (left to right on the listing plan), z runs south, y is height.
 // Positions were traced from the listing floor plan and Frank's photos.
 

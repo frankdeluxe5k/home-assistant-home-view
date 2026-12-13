@@ -15,4 +15,8 @@ the umbrella repo `frankdeluxe5k/home-assistant` at `dashboards/home-view`.
 - When testing against Home Assistant, never change the monitors, the TVs or the touchscreen. Before changing any
   light for a test, snapshot it with `scene.create` and restore that scene afterwards.
 
-All repos are private. Never commit Home Assistant secrets.
+This repo is public (Frank's choice, so HACS can install it); his other repos stay private. Never commit Home Assistant
+secrets, addresses, IPs or anything else that locates the apartment.
+
+Home Assistant installs the card through HACS (custom repository, type Dashboard). After pushing a change, update
+it in HACS so the Pi gets the new `dist/home-view-card.js`.
