@@ -59,7 +59,7 @@ export const walls = [
   [9.3, 25.3, 9.3, 28.4],
   [9.3, 33.3, 9.3, 33.8],
   // Kitchen / entry wall
-  [13.3, 27, 13.3, 33.8],
+  [13.3, 31.3, 13.3, 33.8], // kitchen / entry partition: runs only as deep as the fridge
 ];
 
 // Wall pieces above doorways and around windows: [x1, z1, x2, z2, yBottom, yTop]
