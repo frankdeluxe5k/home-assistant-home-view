@@ -4,7 +4,7 @@ import * as L from './layout.js';
 import { buildLegoWall } from './detail.js';
 import { buildFurniture, buildLamp, buildStringLights } from './furniture.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const DEFAULT_ON_RGB = [255, 196, 137];
 const OVERVIEW_POLAR = 0.78; // radians from straight down
 const WALL_H = L.WALL_HEIGHT;

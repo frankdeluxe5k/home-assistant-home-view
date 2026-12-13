@@ -18,5 +18,7 @@ the umbrella repo `frankdeluxe5k/home-assistant` at `dashboards/home-view`.
 This repo is public (Frank's choice, so HACS can install it); his other repos stay private. Never commit Home Assistant
 secrets, addresses, IPs or anything else that locates the apartment.
 
-Home Assistant installs the card through HACS (custom repository, type Dashboard). After pushing a change, update
-it in HACS so the Pi gets the new `dist/home-view-card.js`.
+Home Assistant installs the card through HACS (custom repository, type Dashboard). Ship every change as a GitHub
+release: bump the version in `package.json` and `VERSION` in `src/home-view-card.js`, rebuild, commit, push, then tag
+`vX.Y.Z` and publish a release for the tag. HACS installs releases by tag and versions the resource URL with the tag,
+so browsers fetch the new file. Then update it in HACS and check the file size on the Pi matches `dist/`.
