@@ -220,7 +220,8 @@ export const lights = [
   { entity: 'light.smart_rgb_bulb_24110739101651520503c4e7ae0f3b98', name: 'Corner Bed Lamp', room: 'bedroom', style: 'drum', pos: [1.9, 5.4, 4.55] },
   { entity: 'light.smart_rgbtw_bulb_7', name: 'Bedroom Reading Lamp', room: 'bedroom', style: 'desk', pos: [7.5, 4.15, 2.3] },
   // Printer closet
-  { entity: 'light.smart_rgbtw_bulb_6', name: 'Printer Closet', room: 'walkin', style: 'ceiling', pos: [3.1, 7.95, 18.0] },
+  // Hanging lamp in the back corner beside the printers, under the corner wire shelves
+  { entity: 'light.smart_rgbtw_bulb_6', name: 'Printer Closet', room: 'walkin', style: 'pendant', pos: [5.3, 5.35, 20.45] },
   { entity: 'light.printer_closet_x2d_printer_chamber_light', name: 'X2D Chamber Light', room: 'walkin', style: 'chamber', pos: [5.6, 4.9, 16.25] },
 ];
 

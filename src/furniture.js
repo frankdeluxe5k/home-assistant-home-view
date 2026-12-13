@@ -738,6 +738,13 @@ export function buildLamp(group, style, p) {
     }
     case 'ceiling':
       return shade(new THREE.SphereGeometry(0.55, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), x, y, z).rotateX(Math.PI) && group.children[group.children.length - 1];
+    case 'pendant': {
+      // Hanging lamp: cord up to the shelf above, open dome shade
+      k.box(x - 0.015, y + 0.15, z - 0.015, x + 0.015, y + 0.95, z + 0.015, '#151515');
+      const s = shade(new THREE.ConeGeometry(0.34, 0.4, 20, 1, true), x, y, z);
+      s.material = shadeMat.clone(); s.material.side = THREE.DoubleSide;
+      return s;
+    }
     case 'chamber':
       return shade(new THREE.BoxGeometry(0.06, 0.06, 1.2), x, y, z);
     default:
