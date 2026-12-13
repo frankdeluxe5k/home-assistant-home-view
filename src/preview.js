@@ -55,6 +55,11 @@ SCENES.forEach(([id, name], i) => {
   states[id] = { entity_id: id, state: new Date(Date.now() - (i === 4 ? 1000 : 86400000 * (i + 1))).toISOString(), attributes: { friendly_name: name, id: String(i + 1), entity_id: sceneLights } };
 });
 
+// Outdoor conditions for the preview: ?elev=<sun elevation>&wx=<weather condition>, default a sunny midday
+const qs = new URLSearchParams(location.search);
+states['sun.sun'] = { entity_id: 'sun.sun', state: 'above_horizon', attributes: { elevation: Number(qs.get('elev') ?? 25), friendly_name: 'Sun' } };
+states['weather.home'] = { entity_id: 'weather.home', state: qs.get('wx') || 'sunny', attributes: { friendly_name: 'Home' } };
+
 const kelvinRgb = (k) => (k <= 3000 ? [255, 190, 125] : k <= 4500 ? [255, 228, 196] : [236, 242, 255]);
 
 const card = document.createElement('home-view-card');

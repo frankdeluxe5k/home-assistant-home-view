@@ -1,3 +1,4 @@
+import { Outdoors } from './weather.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import * as L from './layout.js';
@@ -223,6 +224,7 @@ class HomeViewCard extends HTMLElement {
     this._buildLights();
     this._buildFixtures();
     this._buildRoomLabels();
+    this._outdoors = new Outdoors(scene, this._glassMat, this._config.background || '#0e1117');
 
     this._bounds = new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(25.5, 2, 36.5));
     this._view = { room: null };
@@ -271,7 +273,7 @@ class HomeViewCard extends HTMLElement {
     const onBalcony = (x1, z1, x2, z2) => Math.max(z1, z2) <= 7.9 && Math.min(x1, x2) >= 12.8 && !(z1 === 7.8 && z2 === 7.8);
     for (const [x1, z1, x2, z2] of L.walls) addWall(x1, z1, x2, z2, 0, WALL_H, onBalcony(x1, z1, x2, z2) ? '#4d5a5c' : '#d8d4cc');
     for (const [x1, z1, x2, z2, y1, y2] of L.headers) addWall(x1, z1, x2, z2, y1, y2, '#d8d4cc');
-    const glassMat = new THREE.MeshStandardMaterial({ color: '#9ec3d8', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false });
+    const glassMat = this._glassMat = new THREE.MeshStandardMaterial({ color: '#9ec3d8', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false });
     for (const [x1, z1, x2, z2, y1, y2] of L.glass) {
       const len = Math.hypot(x2 - x1, z2 - z1);
       const m = new THREE.Mesh(new THREE.BoxGeometry(len, y2 - y1, 0.06), glassMat);
@@ -460,7 +462,17 @@ class HomeViewCard extends HTMLElement {
     if (this._panelObj) this._refreshPanel(false);
     this._refreshMenu();
     this._refreshRoomList();
+    this._syncOutdoors();
     this._requestRender();
+  }
+
+  // Daylight from the sun's elevation, dimmed and greyed by the weather; rain or snow past the balcony
+  _syncOutdoors() {
+    if (!this._outdoors || !this._hass) return;
+    const sun = this._hass.states['sun.sun'];
+    const wx = this._hass.states[this._config.weather_entity || 'weather.home'];
+    const elev = sun ? Number(sun.attributes.elevation) : 30;
+    this._outdoors.update(Number.isFinite(elev) ? elev : 30, wx ? wx.state : 'sunny');
   }
 
   // ---------- camera ----------
@@ -545,6 +557,16 @@ class HomeViewCard extends HTMLElement {
       if (t >= 1) this._anim = null; else this._requestRender();
     }
     if (this._updateWallFade()) this._requestRender();
+    if (this._outdoors && this._outdoors.animating) {
+      // Falling rain or snow: about 30 frames a second, and only while the card is on screen
+      const now = performance.now();
+      this._outdoors.tick(Math.min(0.1, (now - (this._lastTick || now)) / 1000));
+      this._lastTick = now;
+      clearTimeout(this._tickTimer);
+      if (this.isConnected) this._tickTimer = setTimeout(() => this._requestRender(), 33);
+    } else {
+      this._lastTick = 0;
+    }
     this._renderer.render(this._scene, this._camera);
     this._placeOverlays();
   }
