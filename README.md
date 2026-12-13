@@ -9,6 +9,9 @@ the active one (the scene activated last, while any of its lights is on). Tap a 
 with a switch; tap a light's name to fly to it and open its controls. Only lights are listed or turned off, never
 switches or plugs in the scene.
 
+The Rooms tab beside Scenes lists every room with how many of its lights are on; tap one to fly there, or Whole home
+to go back to the overview.
+
 Built with three.js, bundled into one file: `dist/home-view-card.js`.
 
 ## Install

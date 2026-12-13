@@ -72,6 +72,14 @@ canvas { display: block; width: 100%; height: 100%; outline: none; }
 .member { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 12.5px; color: #c4cbd6; }
 .member .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #3d4048; box-shadow: none; }
 .member .mname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; padding: 6px 0; }
+.scenes[hidden], .rooms[hidden] { display: none; }
+.room-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: 4px; padding: 8px 10px;
+  box-sizing: border-box; font: inherit; color: #e9ecf1; text-align: left; background: none; cursor: pointer;
+  border: 1px solid transparent; border-radius: 10px; }
+.room-item .rname { flex: 1; font-size: 14px; }
+.room-item .rcount { font-size: 11.5px; color: #8d96a6; }
+.room-item.active { background: rgba(242,162,58,.10); border-color: rgba(242,162,58,.38); }
+.title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .member .switch { transform: scale(.8); transform-origin: right center; }
 `;
 
@@ -143,11 +151,12 @@ class HomeViewCard extends HTMLElement {
         <div class="overlay">
           <div class="labels"></div>
           <div class="top">
-            <button class="btn menu-btn" aria-label="Scenes">&#9776; Scenes</button>
+            <button class="btn menu-btn" data-tab="scenes">&#9776; Scenes</button>
+            <button class="btn menu-btn" data-tab="rooms">Rooms</button>
             <button class="btn back" hidden>&#8592; Home</button>
             <div class="title"></div>
           </div>
-          <div class="menu" hidden><div class="menu-head">Scenes</div><div class="scenes"></div></div>
+          <div class="menu" hidden><div class="menu-head"></div><div class="scenes"></div><div class="rooms"></div></div>
           <div class="panel" hidden></div>
         </div>
       </div>`;
@@ -160,9 +169,18 @@ class HomeViewCard extends HTMLElement {
       panel: root.querySelector('.panel'),
       menu: root.querySelector('.menu'),
       scenes: root.querySelector('.scenes'),
-      menuBtn: root.querySelector('.menu-btn'),
+      rooms: root.querySelector('.rooms'),
+      menuHead: root.querySelector('.menu-head'),
+      menuBtns: [...root.querySelectorAll('.menu-btn')],
     };
-    this._el.menuBtn.addEventListener('click', () => this._setMenu(this._el.menu.hidden));
+    this._tab = 'scenes';
+    for (const b of this._el.menuBtns) {
+      b.addEventListener('click', () => {
+        const t = b.dataset.tab;
+        this._setMenu(this._el.menu.hidden || this._tab !== t, t);
+      });
+    }
+    this._buildRoomList();
     this._open = new Set();
     if (this._config.height) this._el.card.style.setProperty('--hv-height', this._config.height);
     this._el.back.addEventListener('click', () => this._goOverview());
@@ -441,6 +459,7 @@ class HomeViewCard extends HTMLElement {
     }
     if (this._panelObj) this._refreshPanel(false);
     this._refreshMenu();
+    this._refreshRoomList();
     this._requestRender();
   }
 
@@ -477,6 +496,7 @@ class HomeViewCard extends HTMLElement {
 
   _goOverview(instant) {
     this._view.room = null;
+    this._refreshRoomList();
     this._closePanel();
     this._el.back.hidden = true;
     this._el.title.textContent = this._config.title || '';
@@ -486,6 +506,7 @@ class HomeViewCard extends HTMLElement {
 
   _goRoom(room) {
     this._view.room = room;
+    this._refreshRoomList();
     this._closePanel();
     this._el.back.hidden = false;
     this._el.title.textContent = room.name;
@@ -597,10 +618,48 @@ class HomeViewCard extends HTMLElement {
 
 
   // ---------- scenes menu ----------
-  _setMenu(open) {
+  _setMenu(open, tab = this._tab) {
+    this._tab = tab;
     this._el.menu.hidden = !open;
-    this._el.menuBtn.classList.toggle('on', open);
+    this._el.menuHead.textContent = tab === 'rooms' ? 'Rooms' : 'Scenes';
+    this._el.scenes.hidden = tab !== 'scenes';
+    this._el.rooms.hidden = tab !== 'rooms';
+    for (const b of this._el.menuBtns) b.classList.toggle('on', open && b.dataset.tab === tab);
     this._requestRender();
+  }
+
+  // ---------- rooms list ----------
+  _buildRoomList() {
+    const order = ['living', 'kitchen', 'hall', 'bedroom', 'bath', 'walkin', 'balcony'];
+    const rooms = [...L.rooms].sort((a, b) => (order.indexOf(a.id) + 99) % 99 - (order.indexOf(b.id) + 99) % 99);
+    const items = [{ id: null, name: 'Whole home' }, ...rooms];
+    this._roomItems = items.map((room) => {
+      const el = document.createElement('button');
+      el.className = 'room-item';
+      el.innerHTML = '<span class="rname"></span><span class="rcount"></span>';
+      el.querySelector('.rname').textContent = room.name;
+      el.addEventListener('click', () => {
+        if (this._size && this._size.w < 700) this._setMenu(false);
+        if (room.id) this._goRoom(room); else this._goOverview();
+      });
+      this._el.rooms.appendChild(el);
+      return { room, el, count: el.querySelector('.rcount') };
+    });
+  }
+
+  _refreshRoomList() {
+    if (!this._roomItems) return;
+    const cur = this._view && this._view.room ? this._view.room.id : null;
+    for (const it of this._roomItems) {
+      it.el.classList.toggle('active', it.room.id === cur);
+      let on = 0, total = 0;
+      for (const [, obj] of this._lightObjs) {
+        if (it.room.id && obj.def.room !== it.room.id) continue;
+        total++;
+        if (obj.state && obj.state.on) on++;
+      }
+      it.count.textContent = total ? `${on} of ${total} on` : '';
+    }
   }
 
   _sceneIds() {
