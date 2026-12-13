@@ -97,8 +97,10 @@ export const furniture = [
   { type: 'frame', x1: 24.8, z1: 11.1, x2: 24.9, z2: 12.1, y0: 5.0, h: 1.5, face: 'w', color: '#a8663a' },
   { type: 'frame', x1: 22.7, z1: 7.95, x2: 23.8, z2: 8.05, y0: 5.0, h: 1.5, face: 's', color: '#c06a4a' },
   { type: 'speaker', x1: 24.4, z1: 13.0, x2: 24.9, z2: 13.6, y0: 5.9, h: 0.9, face: 'w' },
-  { type: 'speaker', name: 'Rear left', x1: 13.0, z1: 13.45, x2: 13.5, z2: 14.05, y0: 6.6, h: 0.9, face: 'e' },
-  { type: 'speaker', name: 'Rear right', x1: 13.0, z1: 18.15, x2: 13.5, z2: 18.75, y0: 6.6, h: 0.9, face: 'e' },
+  // Rear speakers: the right one sits just past the tall LEGO shelf (it can't hang inside it), the left one
+  // mirrors it about the TVs' center line
+  { type: 'speaker', name: 'Rear left', x1: 13.0, z1: 12.6, x2: 13.5, z2: 13.2, y0: 6.6, h: 0.9, face: 'e' },
+  { type: 'speaker', name: 'Rear right', x1: 13.0, z1: 19.0, x2: 13.5, z2: 19.6, y0: 6.6, h: 0.9, face: 'e' },
   { type: 'comics', x1: 24.75, z1: 13.1, x2: 24.9, z2: 13.65, y0: 1.6, h: 5.2, face: 'w', n: 7 },
   { type: 'tvStand', x1: 23.3, z1: 13.8, x2: 24.9, z2: 18.4, h: 1.6, face: 'w' },
   { type: 'tv', name: 'LG C4', x1: 24.72, z1: 13.75, x2: 24.9, z2: 18.45, y0: 2.75, h: 2.65, face: 'w' },

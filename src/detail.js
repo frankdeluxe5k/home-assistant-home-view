@@ -114,31 +114,33 @@ export function buildLegoWall(scene) {
   cityLevel(S.z1, S.z2, 2.95, 11);
   castleLevel(S.z1, S.z2, 4.55, 23);
 
-  // ---------- tall unit: wide bay z 14.5 to 17.4, narrow bay to 18.9, 7.3 ft tall ----------
-  const T = { z1: 14.5, zm: 17.4, z2: 18.9, h: 7.3 };
+  // ---------- tall unit: narrow bay z 14.5 to 16.0, wide bay (skyscrapers) to 18.9, 7.3 ft tall ----------
+  // Seen from the room, the skyscrapers are on the left and the narrow shelves on the right.
+  const T = { z1: 14.5, zm: 16.0, z2: 18.9, h: 7.3 };
+  const W1 = T.zm, W2 = T.z2, N1 = T.z1, N2 = T.zm; // wide bay, narrow bay
   sideFrame(T.z1, T.h); sideFrame(T.zm, T.h); sideFrame(T.z2, T.h);
   // Wide bay: cabinet base, display, upper shelf, top
-  box(X0, 0, T.z1 + 0.07, X1 - 0.02, 2.6, T.zm - 0.07, '#d4b383');
-  box(X1 - 0.03, 0.1, T.z1 + 0.1, X1, 2.5, (T.z1 + T.zm) / 2 - 0.02, '#cfa978'); // left door
-  box(X1 - 0.03, 0.1, (T.z1 + T.zm) / 2 + 0.02, X1, 2.5, T.zm - 0.1, '#cfa978'); // right door
-  shelf(T.z1, T.zm, 2.65);
-  shelf(T.z1, T.zm, 6.05);
-  shelf(T.z1, T.zm, T.h - 0.05);
-  box(X0 + 0.05, 2.7, T.z1 + 0.1, X1 - 0.05, 2.73, T.zm - 0.1, ROAD);
+  box(X0, 0, W1 + 0.07, X1 - 0.02, 2.6, W2 - 0.07, '#d4b383');
+  box(X1 - 0.03, 0.1, W1 + 0.1, X1, 2.5, (W1 + W2) / 2 - 0.02, '#cfa978'); // left door
+  box(X1 - 0.03, 0.1, (W1 + W2) / 2 + 0.02, X1, 2.5, W2 - 0.1, '#cfa978'); // right door
+  shelf(W1, W2, 2.65);
+  shelf(W1, W2, 6.05);
+  shelf(W1, W2, T.h - 0.05);
+  box(X0 + 0.05, 2.7, W1 + 0.1, X1 - 0.05, 2.73, W2 - 0.1, ROAD);
   // Avengers Tower: tall glassy tower; Daily Bugle: gray tower with red sign
-  box(X0 + 0.15, 2.7, T.z1 + 0.25, X0 + 1.0, 5.95, T.z1 + 1.15, '#8fc3e6', { transparent: true, opacity: 0.85, roughness: 0.2, metalness: 0.1 });
-  box(X0 + 0.25, 5.4, T.z1 + 0.35, X0 + 0.9, 5.95, T.z1 + 1.05, '#d8e6f0');
-  box(X0 + 0.15, 2.7, T.z1 + 1.35, X0 + 0.95, 5.6, T.z1 + 2.05, '#9a9da3');
-  box(X0 + 0.95, 5.2, T.z1 + 1.4, X0 + 1.0, 5.5, T.z1 + 2.0, '#c8302a');
-  box(X0 + 0.15, 2.7, T.z1 + 2.15, X0 + 0.8, 3.5, T.zm - 0.15, '#b5523b');
+  box(X0 + 0.15, 2.7, W1 + 0.25, X0 + 1.0, 5.95, W1 + 1.15, '#8fc3e6', { transparent: true, opacity: 0.85, roughness: 0.2, metalness: 0.1 });
+  box(X0 + 0.25, 5.4, W1 + 0.35, X0 + 0.9, 5.95, W1 + 1.05, '#d8e6f0');
+  box(X0 + 0.15, 2.7, W1 + 1.35, X0 + 0.95, 5.6, W1 + 2.05, '#9a9da3');
+  box(X0 + 0.95, 5.2, W1 + 1.4, X0 + 1.0, 5.5, W1 + 2.0, '#c8302a');
+  box(X0 + 0.15, 2.7, W1 + 2.15, X0 + 0.8, 3.5, W2 - 0.15, '#b5523b');
   // Top shelf: set boxes and books
-  box(X0 + 0.1, 6.1, T.z1 + 0.15, X0 + 0.9, 6.95, T.z1 + 0.75, '#e7c13a');
-  box(X0 + 0.1, 6.1, T.z1 + 0.8, X0 + 0.7, 6.8, T.z1 + 1.4, '#e8e4dc');
+  box(X0 + 0.1, 6.1, W1 + 0.15, X0 + 0.9, 6.95, W1 + 0.75, '#e7c13a');
+  box(X0 + 0.1, 6.1, W1 + 0.8, X0 + 0.7, 6.8, W1 + 1.4, '#e8e4dc');
   // Narrow bay: lots of shelves, white storage box at the bottom, small builds
-  for (const y of [0.3, 1.25, 2.2, 3.25, 4.4, 5.55, T.h - 0.05]) shelf(T.zm, T.z2, y);
-  box(X0 + 0.1, 0.35, T.zm + 0.1, X1 - 0.08, 1.2, T.z2 - 0.1, '#f0f0f0');
-  box(X0 + 0.1, 3.3, T.zm + 0.15, X0 + 0.8, 4.0, T.z2 - 0.2, '#8a4d3a');
-  box(X0 + 0.1, 2.25, T.zm + 0.2, X0 + 0.6, 2.6, T.zm + 0.7, '#2a2a2a');
+  for (const y of [0.3, 1.25, 2.2, 3.25, 4.4, 5.55, T.h - 0.05]) shelf(N1, N2, y);
+  box(X0 + 0.1, 0.35, N1 + 0.1, X1 - 0.08, 1.2, N2 - 0.1, '#f0f0f0');
+  box(X0 + 0.1, 3.3, N1 + 0.15, X0 + 0.8, 4.0, N2 - 0.2, '#8a4d3a');
+  box(X0 + 0.1, 2.25, N1 + 0.2, X0 + 0.6, 2.6, N1 + 0.7, '#2a2a2a');
 
   scene.add(g);
   return g;
