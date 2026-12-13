@@ -355,7 +355,7 @@ class HomeViewCard extends HTMLElement {
         obj.anchor = anchorSum.multiplyScalar(1 / runs.length);
       } else {
         const p = new THREE.Vector3(...def.pos);
-        const bulb = buildLamp(grp, def.style, def.pos, !!def.flip);
+        const bulb = buildLamp(grp, def.style, def.pos);
         obj.parts.bulb = bulb;
         const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
         glow.position.copy(p);
