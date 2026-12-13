@@ -304,13 +304,15 @@ const B = {
   tub(k, d, w, h, it) {
     k.box(-d / 2, 0, -w / 2, d / 2, h, w / 2, '#f4f4f4');
     k.box(-d / 2 + 0.25, h - 0.05, -w / 2 + 0.25, d / 2 - 0.25, h + 0.01, w / 2 - 0.25, '#dfe6ea');
-    // Faucet, valve and shower head on the far wall (local back)
+    // Faucet, valve and shower head on the end wall the vanity shares (local -z end)
     const chrome = { metalness: 0.7, roughness: 0.25 };
-    k.box(-d / 2, h + 0.35, -0.08, -d / 2 + 0.4, h + 0.5, 0.08, '#b9bdc2', chrome);
-    k.cyl(-d / 2 + 0.05, 3.6, 0, 0.18, 0.18, 0.08, '#b9bdc2', 16, chrome).rotation.z = Math.PI / 2;
-    k.box(-d / 2, 6.1, -0.05, -d / 2 + 0.55, 6.2, 0.05, '#b9bdc2', chrome);
-    const head = k.cyl(-d / 2 + 0.55, 5.95, 0, 0.22, 0.14, 0.2, '#b9bdc2', 16, chrome);
-    head.rotation.z = -0.5;
+    const ez = -w / 2;
+    k.box(-0.08, h + 0.35, ez, 0.08, h + 0.5, ez + 0.4, '#b9bdc2', chrome); // tub spout
+    k.cyl(0, 3.6, ez + 0.05, 0.18, 0.18, 0.08, '#b9bdc2', 16, chrome).rotation.x = Math.PI / 2; // valve
+    k.box(-0.05, 6.1, ez, 0.05, 6.2, ez + 0.55, '#b9bdc2', chrome); // shower arm
+    const head = k.cyl(0, 5.95, ez + 0.55, 0.22, 0.14, 0.2, '#b9bdc2', 16, chrome);
+    head.rotation.x = 0.5;
+    k.box(-d / 2, 0, ez, d / 2 - 0.1, 6.2, ez + 0.05, '#eef1f3'); // end-wall tile
     k.box(-d / 2, 0, -w / 2, -d / 2 + 0.05, 6.2, w / 2, '#eef1f3'); // tile surround
     k.box(d / 2 - 0.05, 6.4, -w / 2, d / 2, 6.48, w / 2, '#ddd'); // curtain rod
     k.box(d / 2 - 0.1, h, -w / 2 + 0.05, d / 2 - 0.08, 6.4, w / 2 - 0.05, '#e9f2f7', { transparent: true, opacity: 0.28 });

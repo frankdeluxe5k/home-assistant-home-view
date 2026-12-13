@@ -162,9 +162,9 @@ export const furniture = [
   // ----- Bathroom -----
   { type: 'rug', x1: 1.8, z1: 25.5, x2: 3.8, z2: 30.6, color: '#1f2f7a' },
   { type: 'vanity', x1: 0.1, z1: 22.0, x2: 1.9, z2: 26.1, face: 'e' },
-  { type: 'toilet', x1: 0.2, z1: 27.2, x2: 2.4, z2: 28.7, face: 'e' },
-  { type: 'openShelf', x1: 0.3, z1: 28.9, x2: 1.3, z2: 30.0, h: 2.8, face: 'e', color: '#f2f2f2', boards: 3, seed: 41 },
-  { type: 'upperCab', x1: 0.1, z1: 26.8, x2: 1.2, z2: 29.0, y0: 5.0, h: 2.3, face: 'e', color: '#8a3e1f' },
+  { type: 'toilet', x1: 0.2, z1: 27.6, x2: 2.4, z2: 29.1, face: 'e' },
+  { type: 'openShelf', x1: 0.3, z1: 26.3, x2: 1.3, z2: 27.4, h: 2.8, face: 'e', color: '#f2f2f2', boards: 3, seed: 41 },
+  { type: 'upperCab', x1: 0.1, z1: 27.2, x2: 1.2, z2: 29.4, y0: 5.0, h: 2.3, face: 'e', color: '#8a3e1f' },
   { type: 'tub', x1: 0.2, z1: 31.0, x2: 6.0, z2: 33.7, h: 1.8, face: 'n' },
   // ----- Bedroom -----
   { type: 'bed', x1: 6.9, z1: 2.15, x2: 12.2, z2: 9.1, face: 's' },
