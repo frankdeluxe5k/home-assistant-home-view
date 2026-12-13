@@ -4,6 +4,11 @@ A Home Assistant Lovelace card that shows the apartment as a 3D dollhouse. Every
 is and glows in its live color and brightness. Tap a room to fly the camera into it; tap a light to get an on/off
 switch, a brightness slider and a color wheel right beside it in the 3D view.
 
+A see-through Scenes menu on the left lists the scenes. The bulb activates a scene, or turns its lights off when it is
+the active one (the scene activated last, while any of its lights is on). Tap a scene's name to list its lights, each
+with a switch; tap a light's name to fly to it and open its controls. Only lights are listed or turned off, never
+switches or plugs in the scene.
+
 Built with three.js, bundled into one file: `dist/home-view-card.js`.
 
 ## Install
@@ -16,6 +21,9 @@ HACS registers `/hacsfiles/home-assistant-home-view/home-view-card.js` as a dash
     type: custom:home-view-card
     title: Home View        # optional
     height: 100vh           # optional, default 75vh
+    scenes:                 # optional; default is every saved scene, A to Z
+      - scene.good_morning
+      - scene.lounge
 
 ## Build
 

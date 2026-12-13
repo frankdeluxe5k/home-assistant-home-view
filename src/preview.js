@@ -40,6 +40,21 @@ for (const l of lights) {
   states[l.entity] = { entity_id: l.entity, state: on ? 'on' : 'off', attributes };
 }
 
+// Scenes like the real ones: every scene sets the same lights, each with its own colors
+const sceneLights = lights.filter((l) => l.entity.startsWith('light.') && !['light.smart_rgbtw_bulb_2', 'light.smart_rgbtw_bulb_7', 'light.printer_closet_x2d_printer_chamber_light'].includes(l.entity)).map((l) => l.entity);
+const SCENES = [
+  ['scene.good_morning', 'Good Morning', [255, 214, 170], 255],
+  ['scene.day_low', 'Day Low', [255, 190, 125], 140],
+  ['scene.gaming', 'Gaming', null, 230],
+  ['scene.cinema', 'Cinema', [80, 60, 255], 90],
+  ['scene.lounge', 'Lounge', [255, 90, 40], 160],
+  ['scene.late_nite', 'Late Nite', [200, 40, 255], 60],
+  ['scene.good_night', 'Good Night', [255, 120, 40], 25],
+];
+SCENES.forEach(([id, name], i) => {
+  states[id] = { entity_id: id, state: new Date(Date.now() - (i === 4 ? 1000 : 86400000 * (i + 1))).toISOString(), attributes: { friendly_name: name, id: String(i + 1), entity_id: sceneLights } };
+});
+
 const kelvinRgb = (k) => (k <= 3000 ? [255, 190, 125] : k <= 4500 ? [255, 228, 196] : [236, 242, 255]);
 
 const card = document.createElement('home-view-card');
@@ -48,6 +63,17 @@ card.setConfig({ title: 'Home View' });
 const hass = {
   states,
   callService(domain, service, data) {
+    if (Array.isArray(data.entity_id)) {
+      data.entity_id.forEach((e) => hass.callService(domain, service, { ...data, entity_id: e }));
+      return Promise.resolve();
+    }
+    if (domain === 'scene') {
+      const sc = SCENES.find((x) => x[0] === data.entity_id);
+      states[data.entity_id] = { ...states[data.entity_id], state: new Date().toISOString() };
+      sceneLights.forEach((e, i) => hass.callService('light', 'turn_on', { entity_id: e, brightness_pct: Math.round(sc[3] / 2.55), hs_color: sc[2] ? null : [(i * 47) % 360, 100] }));
+      if (sc[2]) sceneLights.forEach((e) => { states[e].attributes._rgb = sc[2]; states[e].attributes.rgb_color = sc[2]; });
+      return Promise.resolve();
+    }
     const s = states[data.entity_id];
     if (!s) return Promise.resolve();
     const a = { ...s.attributes };

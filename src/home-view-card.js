@@ -25,6 +25,7 @@ canvas { display: block; width: 100%; height: 100%; outline: none; }
 .btn { font: inherit; font-size: 13px; color: #e9ecf1; background: rgba(14,17,23,.72);
   border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .btn[hidden] { display: none; }
+.btn.on { border-color: rgba(242,162,58,.55); color: var(--hv-accent, #f2a23a); }
 .title { font-size: 15px; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .panel { position: absolute; box-sizing: border-box; width: 236px; padding: 12px; border-radius: 14px; pointer-events: auto;
   background: rgba(20,23,31,.94); border: 1px solid rgba(255,255,255,.14);
@@ -47,6 +48,31 @@ canvas { display: block; width: 100%; height: 100%; outline: none; }
 .whites { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
 .white { width: 30px; height: 18px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25); cursor: pointer; }
 .unavail { font-size: 12px; color: #e7a0a0; }
+.menu { position: absolute; left: 12px; top: 54px; bottom: 12px; width: 224px; box-sizing: border-box; padding: 8px;
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; pointer-events: auto;
+  background: rgba(14,17,23,.46); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
+  border: 1px solid rgba(255,255,255,.12); border-radius: 14px; scrollbar-width: none; }
+.menu::-webkit-scrollbar { display: none; }
+.menu[hidden] { display: none; }
+.menu-head { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #8d96a6; padding: 4px 6px 8px; }
+.scene { border-radius: 10px; border: 1px solid transparent; margin-bottom: 4px; transition: background .15s, border-color .15s; }
+.scene.active { background: rgba(242,162,58,.10); border-color: rgba(242,162,58,.38); }
+.scene-row { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.bulb { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  display: grid; place-items: center; color: #6f7888; }
+.bulb svg { width: 22px; height: 22px; }
+.scene.active .bulb { color: var(--hv-accent, #f2a23a); filter: drop-shadow(0 0 6px rgba(242,162,58,.7)); }
+.scene-name { flex: 1; min-width: 0; text-align: left; font: inherit; font-size: 14px; color: #e9ecf1; background: none; border: 0;
+  padding: 10px 4px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.scene-name span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { color: #8d96a6; font-size: 12px; transition: transform .15s; }
+.scene.open .chev { transform: rotate(90deg); }
+.members { padding: 0 6px 8px 12px; }
+.members[hidden] { display: none; }
+.member { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 12.5px; color: #c4cbd6; }
+.member .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #3d4048; box-shadow: none; }
+.member .mname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; padding: 6px 0; }
+.member .switch { transform: scale(.8); transform-origin: right center; }
 `;
 
 function hsvToRgb(h, s, v) {
@@ -117,9 +143,11 @@ class HomeViewCard extends HTMLElement {
         <div class="overlay">
           <div class="labels"></div>
           <div class="top">
+            <button class="btn menu-btn" aria-label="Scenes">&#9776; Scenes</button>
             <button class="btn back" hidden>&#8592; Home</button>
             <div class="title"></div>
           </div>
+          <div class="menu" hidden><div class="menu-head">Scenes</div><div class="scenes"></div></div>
           <div class="panel" hidden></div>
         </div>
       </div>`;
@@ -130,7 +158,12 @@ class HomeViewCard extends HTMLElement {
       back: root.querySelector('.back'),
       title: root.querySelector('.title'),
       panel: root.querySelector('.panel'),
+      menu: root.querySelector('.menu'),
+      scenes: root.querySelector('.scenes'),
+      menuBtn: root.querySelector('.menu-btn'),
     };
+    this._el.menuBtn.addEventListener('click', () => this._setMenu(this._el.menu.hidden));
+    this._open = new Set();
     if (this._config.height) this._el.card.style.setProperty('--hv-height', this._config.height);
     this._el.back.addEventListener('click', () => this._goOverview());
 
@@ -407,6 +440,7 @@ class HomeViewCard extends HTMLElement {
       }
     }
     if (this._panelObj) this._refreshPanel(false);
+    this._refreshMenu();
     this._requestRender();
   }
 
@@ -469,6 +503,7 @@ class HomeViewCard extends HTMLElement {
     this._camera.aspect = r.width / r.height;
     this._camera.updateProjectionMatrix();
     this._size = { w: r.width, h: r.height };
+    if (this._menuInit === undefined) { this._menuInit = true; this._setMenu(r.width >= 700); }
     this._requestRender();
   }
 
@@ -514,7 +549,9 @@ class HomeViewCard extends HTMLElement {
       const pw = 236, ph = this._el.panel.offsetHeight || 260, pad = 10;
       let x = s.x + 18, y = s.y - ph / 2;
       if (x + pw > this._size.w - pad) x = s.x - pw - 18;
-      x = Math.max(pad, Math.min(x, this._size.w - pw - pad));
+      const minX = this._el.menu.hidden ? pad : 12 + 224 + pad;
+      if (x < minX) x = s.x + 18;
+      x = Math.max(minX, Math.min(x, this._size.w - pw - pad));
       y = Math.max(52, Math.min(y, this._size.h - ph - pad));
       this._el.panel.style.left = x + 'px';
       this._el.panel.style.top = y + 'px';
@@ -556,6 +593,114 @@ class HomeViewCard extends HTMLElement {
       return;
     }
     this._closePanel();
+  }
+
+
+  // ---------- scenes menu ----------
+  _setMenu(open) {
+    this._el.menu.hidden = !open;
+    this._el.menuBtn.classList.toggle('on', open);
+    this._requestRender();
+  }
+
+  _sceneIds() {
+    const st = this._hass ? this._hass.states : {};
+    if (Array.isArray(this._config.scenes)) return this._config.scenes.filter((id) => st[id]);
+    // Scenes saved in Home Assistant carry an id; scenes made on the fly (scene.create) do not
+    return Object.keys(st).filter((id) => id.startsWith('scene.') && st[id].attributes && st[id].attributes.id)
+      .sort((a, b) => (st[a].attributes.friendly_name || a).localeCompare(st[b].attributes.friendly_name || b));
+  }
+
+  _sceneLights(id) {
+    const s = this._hass.states[id];
+    return ((s && s.attributes.entity_id) || []).filter((e) => e.startsWith('light.'));
+  }
+
+  // The active scene is the one activated last, as long as any of its lights is still on
+  _activeScene(ids) {
+    let latest = null, t = 0;
+    for (const id of ids) {
+      const v = Date.parse(this._hass.states[id].state);
+      if (v > t) { t = v; latest = id; }
+    }
+    if (!latest) return null;
+    return this._sceneLights(latest).some((e) => this._stateOf(e).on) ? latest : null;
+  }
+
+  _lightName(entity) {
+    const obj = this._lightObjs.get(entity);
+    return obj ? obj.def.name : this._stateOf(entity).name || entity;
+  }
+
+  _refreshMenu() {
+    if (!this._hass) return;
+    const ids = this._sceneIds();
+    const key = ids.map((id) => id + ':' + this._sceneLights(id).join(',')).join('|');
+    if (key !== this._menuKey) { this._menuKey = key; this._buildMenu(ids); }
+    const active = this._activeScene(ids);
+    for (const item of this._sceneEls) {
+      item.el.classList.toggle('active', item.id === active);
+      item.bulb.setAttribute('aria-label', item.id === active ? 'Turn off this scene’s lights' : 'Activate scene');
+      for (const m of item.members) {
+        const st = this._stateOf(m.entity);
+        m.dot.style.background = st.on ? `rgb(${st.rgb.join(',')})` : st.available ? '#3d4048' : '#5a2a2a';
+        m.dot.style.boxShadow = st.on ? `0 0 8px rgba(${st.rgb.join(',')},.8)` : 'none';
+        m.sw.classList.toggle('on', st.on);
+      }
+    }
+  }
+
+  _buildMenu(ids) {
+    const box = this._el.scenes;
+    box.innerHTML = '';
+    this._sceneEls = [];
+    const bulbSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9v1z"/></svg>';
+    for (const id of ids) {
+      const s = this._hass.states[id];
+      const el = document.createElement('div');
+      el.className = 'scene' + (this._open.has(id) ? ' open' : '');
+      el.innerHTML = `<div class="scene-row"><button class="bulb">${bulbSvg}</button>
+        <button class="scene-name"><span></span><b class="chev">&#9656;</b></button></div><div class="members"></div>`;
+      el.querySelector('.scene-name span').textContent = s.attributes.friendly_name || id;
+      const membersEl = el.querySelector('.members');
+      membersEl.hidden = !this._open.has(id);
+      const members = [];
+      for (const entity of this._sceneLights(id)) {
+        const row = document.createElement('div');
+        row.className = 'member';
+        row.innerHTML = '<span class="dot"></span><span class="mname"></span><button class="switch" aria-label="Toggle"></button>';
+        row.querySelector('.mname').textContent = this._lightName(entity);
+        const sw = row.querySelector('.switch');
+        sw.addEventListener('click', () => this._call('light', this._stateOf(entity).on ? 'turn_off' : 'turn_on', { entity_id: entity }));
+        row.querySelector('.mname').addEventListener('click', () => this._showLight(entity));
+        membersEl.appendChild(row);
+        members.push({ entity, dot: row.querySelector('.dot'), sw });
+      }
+      const bulb = el.querySelector('.bulb');
+      bulb.addEventListener('click', () => {
+        const ids2 = this._sceneIds();
+        if (this._activeScene(ids2) === id) this._call('light', 'turn_off', { entity_id: this._sceneLights(id) });
+        else this._call('scene', 'turn_on', { entity_id: id });
+      });
+      el.querySelector('.scene-name').addEventListener('click', () => {
+        const open = !this._open.has(id);
+        if (open) this._open.add(id); else this._open.delete(id);
+        el.classList.toggle('open', open);
+        membersEl.hidden = !open;
+      });
+      box.appendChild(el);
+      this._sceneEls.push({ id, el, bulb, members });
+    }
+  }
+
+  // Fly to a light from the menu and open its controls
+  _showLight(entity) {
+    const obj = this._lightObjs.get(entity);
+    if (!obj) return;
+    if (this._size.w < 700) this._setMenu(false);
+    const room = L.rooms.find((x) => x.id === obj.def.room);
+    if (!this._view.room || this._view.room.id !== room.id) this._goRoom(room);
+    this._openPanel(obj);
   }
 
   // ---------- light panel ----------
