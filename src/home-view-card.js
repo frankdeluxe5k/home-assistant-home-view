@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import * as L from './layout.js';
 import { buildLegoWall } from './detail.js';
+import { MapGestures } from './gestures.js';
 import { buildFurniture, buildLamp, buildStringLights } from './furniture.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const DEFAULT_ON_RGB = [255, 196, 137];
 const OVERVIEW_POLAR = 0.78; // radians from straight down
 const WALL_H = L.WALL_HEIGHT;
@@ -16,13 +17,20 @@ const CSS = `
 .card { position: relative; overflow: hidden; border-radius: var(--ha-card-border-radius, 12px);
   background: var(--hv-background, #0e1117); height: var(--hv-height, 75vh); min-height: 420px;
   font-family: var(--primary-font-family, -apple-system, system-ui, sans-serif); color: #e9ecf1;
-  -webkit-user-select: none; user-select: none; touch-action: none; }
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  touch-action: none; }
 canvas { display: block; width: 100%; height: 100%; outline: none; }
 .overlay { position: absolute; inset: 0; pointer-events: none; }
 .room-label { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 500;
   letter-spacing: .02em; padding: 3px 9px; border-radius: 999px; background: rgba(14,17,23,.62);
   border: 1px solid rgba(255,255,255,.12); white-space: nowrap; pointer-events: auto; cursor: pointer; }
 .top { position: absolute; left: 12px; top: 12px; display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+.compass { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  background: rgba(14,17,23,.72); border: 1px solid rgba(255,255,255,.16); cursor: pointer; pointer-events: auto;
+  display: flex; align-items: center; justify-content: center; transition: opacity .2s, visibility .2s; }
+@media (max-width: 700px) { .compass { top: 58px; } } /* below the buttons, clear of the room name */
+.compass.off { opacity: 0; visibility: hidden; pointer-events: none; }
+.compass svg { width: 26px; height: 26px; }
 .btn { font: inherit; font-size: 13px; color: #e9ecf1; background: rgba(14,17,23,.72);
   border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .btn[hidden] { display: none; }
@@ -142,6 +150,10 @@ class HomeViewCard extends HTMLElement {
     if (this._built) { this._resize(); this._requestRender(); }
   }
 
+  disconnectedCallback() {
+    if (this._gestures) this._gestures.cancel();
+  }
+
   // ---------- build ----------
   _build() {
     this._built = true;
@@ -157,6 +169,8 @@ class HomeViewCard extends HTMLElement {
             <button class="btn back" hidden>&#8592; Home</button>
             <div class="title"></div>
           </div>
+          <button class="compass off" aria-label="Straighten the view"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2l4 10H8z" fill="#ff5d4d"/><path d="M12 22l4-10H8z" fill="#c9ced8"/></svg></button>
           <div class="menu" hidden><div class="menu-head"></div><div class="scenes"></div><div class="rooms"></div></div>
           <div class="panel" hidden></div>
         </div>
@@ -166,6 +180,8 @@ class HomeViewCard extends HTMLElement {
       canvas: root.querySelector('canvas'),
       labels: root.querySelector('.labels'),
       back: root.querySelector('.back'),
+      compass: root.querySelector('.compass'),
+      needle: root.querySelector('.compass svg'),
       title: root.querySelector('.title'),
       panel: root.querySelector('.panel'),
       menu: root.querySelector('.menu'),
@@ -185,6 +201,7 @@ class HomeViewCard extends HTMLElement {
     this._open = new Set();
     if (this._config.height) this._el.card.style.setProperty('--hv-height', this._config.height);
     this._el.back.addEventListener('click', () => this._goOverview());
+    this._el.compass.addEventListener('click', () => this._straighten());
 
     const renderer = new THREE.WebGLRenderer({ canvas: this._el.canvas, antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -494,15 +511,21 @@ class HomeViewCard extends HTMLElement {
       center.y + dist * Math.cos(polar),
       center.z + dist * Math.sin(polar) * Math.cos(azimuth),
     );
-    return { pos, target: center };
+    return { pos, target: center, polar, azimuth, dist };
   }
 
-  _flyTo({ pos, target }, instant) {
+  _flyTo({ pos, target }, instant, dur = 750) {
     const cam = this._camera, ctl = this._controls;
+    if (this._gestures) this._gestures.stopCoast();
+    this._anim = null;
     if (instant) {
       cam.position.copy(pos); ctl.target.copy(target); ctl.update(); this._requestRender(); return;
     }
-    this._anim = { t0: performance.now(), dur: 750, fromPos: cam.position.clone(), fromTgt: ctl.target.clone(), pos, target };
+    // Swing around the target the short way, so a turned view never flies through the middle of the scene
+    const from = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target));
+    const to = new THREE.Spherical().setFromVector3(pos.clone().sub(target));
+    to.theta = from.theta + Math.atan2(Math.sin(to.theta - from.theta), Math.cos(to.theta - from.theta));
+    this._anim = { t0: performance.now(), dur, from, to, fromTgt: ctl.target.clone(), target };
     this._requestRender();
   }
 
@@ -513,7 +536,8 @@ class HomeViewCard extends HTMLElement {
     this._el.back.hidden = true;
     this._el.title.textContent = this._config.title || '';
     const polar = this._camera.aspect < 0.8 ? 0.5 : OVERVIEW_POLAR;
-    this._flyTo(this._fit(this._bounds, polar), instant);
+    this._preset = this._fit(this._bounds, polar);
+    this._flyTo(this._preset, instant);
   }
 
   _goRoom(room) {
@@ -526,7 +550,8 @@ class HomeViewCard extends HTMLElement {
     let az = room.view || 0;
     // On tall screens keep the room's long side running up the screen
     if (this._camera.aspect < 0.8 && Math.abs(Math.sin(az)) > 0.7) az = 0;
-    this._flyTo(this._fit(box, room.polar ?? 0.62, az));
+    this._preset = this._fit(box, room.polar ?? 0.62, az);
+    this._flyTo(this._preset);
   }
 
   _resize() {
@@ -540,6 +565,36 @@ class HomeViewCard extends HTMLElement {
     this._requestRender();
   }
 
+  // After the view is moved by hand: offer the way home, and let go of the room once it is left behind
+  _viewMoved() {
+    this._el.back.hidden = false;
+    const room = this._view.room;
+    if (!room) return;
+    const tgt = this._controls.target, pad = 2;
+    const outside = tgt.x < room.x1 - pad || tgt.x > room.x2 + pad || tgt.z < room.z1 - pad || tgt.z > room.z2 + pad;
+    if (!outside && this._camera.position.distanceTo(tgt) < this._preset.dist * 1.7) return;
+    this._view.room = null;
+    this._el.title.textContent = this._config.title || '';
+    this._refreshRoomList();
+  }
+
+  // Compass: turn and tilt back to the preset angle without moving or zooming
+  _straighten() {
+    const tgt = this._controls.target, p = this._preset;
+    const dist = this._camera.position.distanceTo(tgt);
+    const pos = new THREE.Vector3().setFromSphericalCoords(dist, p.polar, this._view.room ? p.azimuth : 0).add(tgt);
+    this._flyTo({ pos, target: tgt.clone() }, false, 450);
+  }
+
+  _placeCompass() {
+    const az = this._controls.getAzimuthalAngle();
+    const off = az - (this._view.room ? this._preset.azimuth : 0);
+    const turned = Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.03
+      || Math.abs(this._controls.getPolarAngle() - this._preset.polar) > 0.06;
+    this._el.compass.classList.toggle('off', !turned || !!this._anim);
+    this._el.needle.style.transform = `rotate(${az}rad)`;
+  }
+
   // ---------- render on demand ----------
   _requestRender() {
     if (this._raf || !this._renderer) return;
@@ -551,11 +606,15 @@ class HomeViewCard extends HTMLElement {
       const a = this._anim;
       let t = Math.min(1, (performance.now() - a.t0) / a.dur);
       const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      this._camera.position.lerpVectors(a.fromPos, a.pos, e);
+      const mix = THREE.MathUtils.lerp;
       this._controls.target.lerpVectors(a.fromTgt, a.target, e);
+      this._camera.position.setFromSphericalCoords(
+        mix(a.from.radius, a.to.radius, e), mix(a.from.phi, a.to.phi, e), mix(a.from.theta, a.to.theta, e),
+      ).add(this._controls.target);
       this._controls.update();
-      if (t >= 1) this._anim = null; else this._requestRender();
+      if (t >= 1) { this._anim = null; if (a.byHand) this._viewMoved(); } else this._requestRender();
     }
+    this._gestures.frame(performance.now());
     if (this._updateWallFade()) this._requestRender();
     if (this._outdoors && this._outdoors.animating) {
       // Falling rain or snow: about 30 frames a second, and only while the card is on screen
@@ -578,6 +637,7 @@ class HomeViewCard extends HTMLElement {
 
   _placeOverlays() {
     if (!this._size) return;
+    this._placeCompass();
     const inRoom = !!this._view.room;
     for (const lab of this._roomLabels) {
       const show = !inRoom;
@@ -604,7 +664,19 @@ class HomeViewCard extends HTMLElement {
   // ---------- input ----------
   _bindPointer() {
     const c = this._el.canvas;
+    this._gestures = new MapGestures(this._el.card, this._camera, this._controls, {
+      surface: (t) => t === c || this._el.labels.contains(t),
+      bounds: new THREE.Box3(new THREE.Vector3(-3, 0, -3), new THREE.Vector3(28, 0, 37)),
+      maxDistance: () => this._fit(this._bounds, OVERVIEW_POLAR).dist * 1.35,
+      onStart: () => { this._anim = null; },
+      onMove: () => this._viewMoved(),
+      onTap: (p) => this._tap(p),
+      requestRender: () => this._requestRender(),
+      flyTo: (view, ms) => { this._flyTo(view, false, ms); this._anim.byHand = true; },
+    });
+    // The mouse: OrbitControls moves the view, a still click taps. Touches never get this far.
     let down = null;
+    this._controls.addEventListener('start', () => this._gestures.stopCoast());
     c.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
     c.addEventListener('pointerup', (e) => {
       if (!down) return;

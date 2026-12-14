@@ -12,6 +12,23 @@ switches or plugs in the scene.
 The Rooms tab beside Scenes lists every room with how many of its lights are on; tap one to fly there, or Whole home
 to go back to the overview.
 
+Moving around works like a 3D map:
+
+| Touch | Does |
+| --- | --- |
+| Drag with one finger | Slide the view; flick to coast |
+| Pinch | Zoom on the spot between your fingers |
+| Twist two fingers | Turn the view |
+| Slide two fingers up or down | Tilt |
+| Tap with two fingers | Zoom out |
+
+Pinch, twist and drag combine in one gesture. A compass appears once the view is turned or tilted; tap it to
+straighten up, or tap Home for the whole apartment. On a trackpad in Safari, pinch and twist work too. With a mouse,
+drag turns and tilts, right-drag slides and the wheel zooms.
+
+The Home Assistant app has its own multi-finger swipes (such as two fingers sideways to go back or forward). If one
+gets in the way, set it to None under Settings > Companion app > Gestures.
+
 The outdoors follows the real day: the window glass, the balcony and the floor inside each window brighten and dim
 with the sun's elevation (`sun.sun`) and the weather, warmer near sunrise and sunset, greyer when it's overcast.
 When it rains or snows, a light fall shows just past the balcony railing.
@@ -38,6 +55,7 @@ HACS registers `/hacsfiles/home-assistant-home-view/home-view-card.js` as a dash
     npm install
     npm run build      # dist/home-view-card.js, the file Home Assistant loads
     npm run preview    # build/index.html, a browser preview running on sample light data
+    npm run test:gestures   # multi-touch checks against the preview; needs Playwright
 
 ## Files
 
@@ -46,5 +64,6 @@ HACS registers `/hacsfiles/home-assistant-home-view/home-view-card.js` as a dash
 - `src/furniture.js`: furniture and lamp builders, and the balcony string lights.
 - `src/detail.js`: the detailed LEGO display wall.
 - `src/home-view-card.js`: the card: scene, wall fading, room camera moves, live light states, the light panel.
+- `src/gestures.js`: touch and trackpad controls, coasting; the mouse stays with three.js OrbitControls.
 - `src/weather.js`: outdoor daylight and rain or snow.
 - `src/preview.js`: a stand-in for Home Assistant used by the preview page (`?elev=5&wx=snowy` sets the sun and weather).
